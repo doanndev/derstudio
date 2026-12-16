@@ -1,22 +1,19 @@
 # Derstu Studio · Onyx Lime
 
-Ứng dụng dựng video tiếng Việt chạy trên máy cá nhân. Thư mục này chứa React, Vite, mã nguồn engine Remotion, Three.js, bộ đọc và ghi dự án, kiểm thử và [dự án mẫu 8 giây](samples/DerstuTimeline.derstu). Có thể chuyển riêng thư mục sang máy khác.
+Ứng dụng dựng video tiếng Việt chạy trong trình duyệt. Thư mục này chứa React, Vite, mã nguồn engine Remotion, Three.js, bộ đọc và ghi dự án, kiểm thử và [dự án mẫu 8 giây](samples/DerstuTimeline.derstu). Có thể chuyển riêng thư mục sang máy khác.
 
-## Khởi động
+## Website và phát triển
 
-Cài Node.js 22.18 trở lên kèm npm, Python 3, FFmpeg có cả ffprobe và Google Chrome. Mở Terminal tại thư mục chứa package.json của Studio, chạy lần lượt
+Push nhánh chính lên GitHub để Vercel chạy `npm run build` và phục vụ `dist`. Website tự mở tệp `.derstu`, biên dịch mã cảnh và lưu lại dự án ngay trong trình duyệt. Hỗ trợ gói 1.0.0 và 1.1.0, kể cả gói Studio V4 đã đóng gói ở hai định dạng này. Xuất MP4 dùng Remotion Web Renderer và cần trình duyệt có WebCodecs. Nên kiểm bản xuất bằng Chrome hoặc Edge mới.
 
 ```sh
 npm ci
-npm run build
-npm start
+npm run dev
 ```
 
-Mở [Derstu Studio](http://127.0.0.1:4317). Nếu cổng bận, dùng địa chỉ Vite in trong Terminal. Lần sau chỉ cần chạy `npm start` tại đây. Khi phát triển, chạy `npm run dev` sau bước cài đặt. Cả hai cách đều khởi động máy chủ xử lý tệp. Mở trực tiếp index.html hoặc chỉ chép dist sẽ thiếu máy chủ này.
+Để thử đúng bản tĩnh trước khi deploy, chạy `npm run build` rồi phục vụ thư mục `dist` bằng máy chủ tệp tĩnh. Chỉ mở dự án từ nguồn tin cậy vì trình duyệt chạy mã cảnh từ gói. Bấm **Lưu .derstu** để giữ bản chỉnh trước khi tải lại trang.
 
-Lần cài đặt đầu cần mạng để tải các gói npm theo package-lock.json. Đã thử trên macOS với Chrome, Node 26 và Python 3.9. Có thể đặt biến môi trường `DERSTU_CHROME` trỏ tới tệp thực thi Chrome. Máy ít bộ nhớ có thể đặt `WORKERS=1` khi chạy máy chủ hoặc render.
-
-**Chỉ mở dự án từ nguồn tin cậy.** Gói có mã JavaScript chạy khi xem trước và xuất. Hãy giữ máy chủ ở địa chỉ loopback. Không công khai máy chủ lên mạng. Mỗi máy chủ chỉ giữ một dự án tạm thời. Lưu dự án trước khi mở gói khác, tải lại trang hoặc dừng máy chủ. Bản tải xuống là bản để dùng tiếp.
+CLI Node vẫn hỗ trợ render trên máy và chuyển gói V4 đời đầu có phiên bản dạng số. Các lệnh CLI cần Python 3, FFmpeg và Chrome.
 
 ## Dựng video
 
@@ -79,6 +76,7 @@ Dùng lệnh create để nhận cấu trúc đủ tệp và mã mẫu. Chỉ nh
 npm test
 npm run build
 npm run test:editor
+npm run test:browser
 ```
 
 Kiểm thử trình duyệt mở máy chủ riêng ở cổng ngẫu nhiên, dùng Chrome, thử chỉnh hình và tiếng, lưu rồi mở lại, xuất MP4, kiểm tra số khung hình, điểm ảnh và tín hiệu âm thanh.

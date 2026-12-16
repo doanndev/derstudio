@@ -21,26 +21,30 @@ import {
 } from "../../engine/derstu/timeline.mjs";
 
 const peaksCache = new Map();
-const Wave = memo(function Wave({ src, t, width }) {
+const Wave = memo(function Wave({ src, t, width, fps }) {
   const [data, setData] = useState(null);
   useEffect(() => {
     let active = true;
     setData(null);
-    if (!peaksCache.has(src.id)) {
+    const key = src.url ?? src.id;
+    if (!peaksCache.has(key)) {
+      const load = src.url
+        ? import("../browser/media").then(({ waveform }) =>
+            waveform(src.url, fps),
+          )
+        : fetch("peaks/" + src.id).then((r) => (r.ok ? r.json() : null));
       peaksCache.set(
-        src.id,
-        fetch("peaks/" + src.id)
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
+        key,
+        load.catch(() => null),
       );
     }
-    peaksCache.get(src.id).then((v) => {
+    peaksCache.get(key).then((v) => {
       if (active) setData(v);
     });
     return () => {
       active = false;
     };
-  }, [src.id]);
+  }, [src.id, src.url, fps]);
   const d = useMemo(() => {
     if (!data || data.frames <= t.trim) return "";
     const { peaks, frames } = data;
@@ -293,7 +297,7 @@ function Clip({
         onDoubleClick={() => api.editText(item)}
       >
         {source ? (
-          <Wave src={source} t={item} width={px} />
+          <Wave src={source} t={item} width={px} fps={api.meta.fps} />
         ) : (
           <span>
             {kind === "clips" && px < 82 ? label.split("  ")[0] : label}

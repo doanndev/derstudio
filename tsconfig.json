@@ -2,7 +2,7 @@
   "compilerOptions": {
     "strict": true, "allowJs": true, "checkJs": false, "noEmit": true, "skipLibCheck": true,
     "jsx": "react-jsx", "moduleResolution": "Bundler", "module": "ESNext", "target": "ES2022",
-    "types": ["vite/client"]
+    "types": ["vite/client"], "lib": ["DOM", "DOM.Iterable", "ES2022", "ESNext.Disposable"]
   },
   "include": ["src"]
 }

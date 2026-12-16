@@ -14,17 +14,20 @@ type Props = {
   };
   edits: { from: number; to: number };
   close: () => void;
+  browser?: boolean;
   submit: (options: {
     name: string;
-    quality: string;
+    quality: "" | "compact" | "balanced" | "high";
     from: number;
     to: number;
   }) => void;
 };
 
-export function ExportDialog({ meta, edits, close, submit }: Props) {
+export function ExportDialog({ meta, edits, close, submit, browser }: Props) {
   const [name, setName] = useState(meta.id);
-  const [quality, setQuality] = useState("");
+  const [quality, setQuality] = useState<"" | "compact" | "balanced" | "high">(
+    "",
+  );
   const clipped = edits.from !== 0 || edits.to !== meta.frames - 1;
   const [all, setAll] = useState(!clipped);
   const from = all ? 0 : edits.from,
@@ -84,12 +87,18 @@ export function ExportDialog({ meta, edits, close, submit }: Props) {
               Chất lượng
               <select
                 value={quality}
-                onChange={(e) => setQuality(e.target.value)}
+                onChange={(e) => setQuality(e.target.value as typeof quality)}
               >
-                <option value="">Theo dự án (CRF {meta.settings.crf})</option>
-                <option value="high">Cao (CRF 16)</option>
-                <option value="balanced">Cân bằng (CRF 21)</option>
-                <option value="compact">Tệp nhỏ (CRF 26)</option>
+                <option value="">
+                  Theo dự án{browser ? "" : " (CRF " + meta.settings.crf + ")"}
+                </option>
+                <option value="high">Cao{!browser && " (CRF 16)"}</option>
+                <option value="balanced">
+                  Cân bằng{!browser && " (CRF 21)"}
+                </option>
+                <option value="compact">
+                  Tệp nhỏ{!browser && " (CRF 26)"}
+                </option>
               </select>
             </label>
             <label>

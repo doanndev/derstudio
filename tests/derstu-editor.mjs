@@ -97,8 +97,13 @@ const saveScreenshot = async (name) => {
     });
 };
 async function load(url, source) {
-  await p.goto(url);
-  await p.setInputFiles("#file", source);
+  const response = await p.request.post(new URL("/import", url).href, {
+    headers: { Origin: new URL(url).origin, "X-Derstu": "1" },
+    data: fs.readFileSync(source),
+  });
+  const route = await response.text();
+  assert.equal(response.ok(), true, route);
+  await p.goto(new URL(route, url).href);
   await p.locator(".player-box canvas").first().waitFor({ timeout: 45000 });
   await p.locator(".timeline").waitFor();
   await p.waitForFunction(() => document.querySelector("canvas").width > 0);

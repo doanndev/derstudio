@@ -181,7 +181,7 @@ export function Library({ api }) {
                   onClick={() => addMedia([a])}
                 >
                   {a.kind === "image" ? (
-                    <img src={staticFile(a.src)} alt="" />
+                    <img src={a.url ?? staticFile(a.src)} alt="" />
                   ) : (
                     <Icon
                       name={

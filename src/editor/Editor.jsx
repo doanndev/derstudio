@@ -36,7 +36,12 @@ const clipSelection = (clips, f) => {
   return c ? { kind: "clips", id: c.id } : null;
 };
 
-export default function Editor({ initial, runtime: { Movie, CanvasTools } }) {
+/** @param {{initial: any, runtime: {Movie: any, CanvasTools: any}, transport?: import("../browser/workspace").Workspace["transport"] | null}} props */
+export default function Editor({
+  initial,
+  runtime: { Movie, CanvasTools },
+  transport = null,
+}) {
   const { fps } = initial;
   const [thumbs, setThumbs] = useState({});
   const [exporting, setExporting] = useState(false);
@@ -387,6 +392,10 @@ export default function Editor({ initial, runtime: { Movie, CanvasTools } }) {
     const assets = [];
     try {
       for (const file of files) {
+        if (transport) {
+          assets.push(...(await transport.addMedia(file, role)));
+          continue;
+        }
         const params = new URLSearchParams({ name: file.name, role });
         const r = await fetch("media?" + params, {
           method: "POST",
@@ -458,30 +467,41 @@ export default function Editor({ initial, runtime: { Movie, CanvasTools } }) {
     if (!save) setDuration((options.to - options.from + 1) / fps);
     wait(save ? "Đang lưu…" : "Đang xuất…");
     let finished = false;
-    const timer = save
-      ? null
-      : setInterval(async () => {
-          try {
-            const r = await fetch("status");
-            const status = await r.text();
-            if (r.ok && !finished) wait("Đang xuất · " + status);
-          } catch {}
-        }, 1200);
+    const timer =
+      save || transport
+        ? null
+        : setInterval(async () => {
+            try {
+              const r = await fetch("status");
+              const status = await r.text();
+              if (r.ok && !finished) wait("Đang xuất · " + status);
+            } catch {}
+          }, 1200);
     try {
-      const endpoint = options?.quality
-        ? "export?quality=" + options.quality
-        : action;
-      const r = await fetch(endpoint, {
-        method: "POST",
-        headers: { "X-Derstu": "1" },
-        body: JSON.stringify(
-          save ? edits : { ...edits, from: options.from, to: options.to },
-        ),
-      });
-      if (!r.ok) throw Error(await r.text());
+      let blob;
+      if (transport) {
+        blob = save
+          ? await transport.save(edits)
+          : await transport.export(edits, options, resources, (percent) =>
+              wait("Đang xuất · " + percent + "%"),
+            );
+      } else {
+        const endpoint = options?.quality
+          ? "export?quality=" + options.quality
+          : action;
+        const r = await fetch(endpoint, {
+          method: "POST",
+          headers: { "X-Derstu": "1" },
+          body: JSON.stringify(
+            save ? edits : { ...edits, from: options.from, to: options.to },
+          ),
+        });
+        if (!r.ok) throw Error(await r.text());
+        blob = await r.blob();
+      }
       const a = document.createElement("a");
       a.download = save ? meta.id + ".derstu" : options.name;
-      a.href = URL.createObjectURL(await r.blob());
+      a.href = URL.createObjectURL(blob);
       a.click();
       if (save) history.markSaved(edits);
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
@@ -762,6 +782,7 @@ export default function Editor({ initial, runtime: { Movie, CanvasTools } }) {
       <Thumbnails initial={initial} Movie={Movie} onFrame={setThumbs} />
       {exporting && (
         <ExportDialog
+          browser={Boolean(transport)}
           meta={meta}
           edits={edits}
           close={closeExport}

@@ -1,7 +1,15 @@
 import { createRoot } from "react-dom/client";
-import { lazy, Suspense, Component, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  Component,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { OpenProject } from "./OpenProject";
 import "./style.css";
+import type { Workspace } from "./browser/workspace";
 
 const Editor = lazy(() => import("./Project"));
 class Boundary extends Component<{ children: ReactNode }> {
@@ -27,23 +35,41 @@ class Boundary extends Component<{ children: ReactNode }> {
     return this.props.children;
   }
 }
+const BrowserEditor = lazy(() => import("./editor/Editor"));
 const session = /^\/[a-f0-9-]{36}\/$/.test(location.pathname);
+function App() {
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  useEffect(() => {
+    if (!workspace) return;
+    document.title = workspace.initial.title + " · Derstu Studio";
+    return () => workspace.dispose();
+  }, [workspace]);
+  return (
+    <Suspense
+      fallback={
+        <main className="home">
+          <p role="status">
+            <span className="spinner" /> Đang chuẩn bị bàn dựng…
+          </p>
+        </main>
+      }
+    >
+      {session ? (
+        <Editor />
+      ) : workspace ? (
+        <BrowserEditor
+          initial={workspace.initial}
+          runtime={workspace.runtime}
+          transport={workspace.transport}
+        />
+      ) : (
+        <OpenProject onOpen={setWorkspace} />
+      )}
+    </Suspense>
+  );
+}
 createRoot(document.getElementById("app")!).render(
   <Boundary>
-    {session ? (
-      <Suspense
-        fallback={
-          <main className="home">
-            <p role="status">
-              <span className="spinner" /> Đang chuẩn bị bàn dựng…
-            </p>
-          </main>
-        }
-      >
-        <Editor />
-      </Suspense>
-    ) : (
-      <OpenProject />
-    )}
+    <App />
   </Boundary>,
 );

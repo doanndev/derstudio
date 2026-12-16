@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./editor/Icon";
+import type { Workspace } from "./browser/workspace";
+import sampleURL from "../samples/DerstuTimeline.derstu?url";
 function ProjectArt() {
   return (
     <svg
@@ -39,16 +41,20 @@ function importError(message: string) {
   if (/version|Unknown format|Unsupported/i.test(message))
     return "Studio chưa hỗ trợ phiên bản này. Hãy đóng gói lại dự án bằng phiên bản tương thích.";
   if (/Failed to fetch|NetworkError/i.test(message))
-    return "Không kết nối được với Studio. Hãy kiểm tra máy chủ cục bộ rồi thử lại.";
+    return "Không tải được thư viện dựng cảnh. Hãy kiểm tra kết nối rồi thử lại.";
   if (/ENOENT|not found/i.test(message))
-    return "Thiếu tệp hoặc công cụ xử lý. Kiểm tra Python 3, FFmpeg và tệp dự án.";
+    return "Gói thiếu một tệp cần để mở dự án. Hãy kiểm tra lại tệp nguồn.";
   return (
     message.split("\n").filter(Boolean).at(-1)?.slice(0, 280) ||
     "Hãy kiểm tra tệp dự án và thử lại."
   );
 }
 
-export function OpenProject() {
+export function OpenProject({
+  onOpen,
+}: {
+  onOpen: (project: Workspace) => void;
+}) {
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -70,18 +76,15 @@ export function OpenProject() {
       1000,
     );
     try {
-      const response = await fetch(source ? "/import" : "/example", {
-        method: "POST",
-        headers: { "X-Derstu": "1" },
-        body: source,
-      });
-      const target = await response.text();
-      if (!response.ok) throw Error(target);
-      if (!/^\/[0-9a-f-]{36}\/$/.test(target))
-        throw Error(
-          "Không nhận được phiên biên tập. Hãy khởi động lại Studio.",
-        );
-      location.assign(target);
+      const { openWorkspace } = await import("./browser/workspace");
+      const input =
+        source ??
+        (await fetch(sampleURL).then((response) => {
+          if (!response.ok) throw Error("Không tải được dự án mẫu.");
+          return response.blob();
+        }));
+      if (!input) throw Error("Hãy chọn một tệp .derstu.");
+      onOpen(await openWorkspace(input));
     } catch (e) {
       setError(importError(String(e)));
       setBusy("");
@@ -131,7 +134,7 @@ export function OpenProject() {
           </b>
           <small>STUDIO</small>
           <span className="spacer" />
-          <small className="local">Trên máy này</small>
+          <small className="local">Xử lý trong trình duyệt</small>
         </div>
       </header>
       <main className="home">
