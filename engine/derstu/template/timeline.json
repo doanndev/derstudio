@@ -1,0 +1,23 @@
+{
+  "scenes": [
+    {
+      "id": "scene-001",
+      "start": 0
+    }
+  ],
+  "audio": [],
+  "layers": [
+    {
+      "id": "layer-halo",
+      "type": "control",
+      "key": "enabled",
+      "name": "Hào quang"
+    },
+    {
+      "id": "layer-knot",
+      "type": "control",
+      "key": "characterVisible",
+      "name": "Nhân vật"
+    }
+  ]
+}

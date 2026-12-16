@@ -1,0 +1,32 @@
+{
+  "name": "video-engine-2-5d",
+  "private": true,
+  "description": "Local 2.5D story shorts with Three.js and Remotion",
+  "scripts": {
+    "studio": "remotion studio",
+    "typecheck": "tsc --noEmit",
+    "still": "remotion still",
+    "render": "remotion render",
+    "film": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "review": "node scripts/review.mjs",
+    "cuts": "node scripts/cuts.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.530",
+    "@remotion/cli": "4.0.530",
+    "@remotion/renderer": "4.0.530",
+    "gsap": "3.15.1",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "remotion": "4.0.530",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.0.0",
+    "@types/three": "0.187.0",
+    "prettier": "^3.10.3",
+    "typescript": "5.8.2"
+  },
+  "version": "4.0.0"
+}

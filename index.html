@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi" data-type="software" data-radius="soft" data-motion="subtle">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta name="theme-color" content="#101113" />
+    <meta
+      name="description"
+      content="Mở dự án .derstu, chỉnh cảnh, âm thanh và chữ rồi xuất MP4 ngay trên máy."
+    />
+    <meta property="og:title" content="Derstu Studio" />
+    <meta
+      property="og:description"
+      content="Biên tập dự án .derstu và xuất video MP4 trên máy."
+    />
+    <link rel="icon" href="/derstu.svg" />
+    <link rel="stylesheet" href="/assets/motion/motion.css" />
+    <script>
+      document.documentElement.classList.add("m-enter");
+      setTimeout(
+        () => document.documentElement.classList.add("m-enter-done"),
+        700,
+      );
+    </script>
+    <title>Derstu Studio</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

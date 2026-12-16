@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "strict": true, "allowJs": true, "checkJs": false, "noEmit": true, "skipLibCheck": true,
+    "jsx": "react-jsx", "moduleResolution": "Bundler", "module": "ESNext", "target": "ES2022",
+    "types": ["vite/client"]
+  },
+  "include": ["src"]
+}
