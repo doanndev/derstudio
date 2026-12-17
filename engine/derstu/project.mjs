@@ -1,3 +1,4 @@
+import { fps } from "../duration.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -43,13 +44,17 @@ export function description(root, edits) {
   const read = (f) => json(path.join(root, f));
   const job = read("job.json");
   verifyJob(job);
+  const frames = job.seconds * fps;
   const id = job.id,
     slug = id.toLowerCase();
   const dir = "src/films/" + slug + "/";
   const board = read("storyboard.json");
   const clock = read(dir + "clock.json");
   assert(
-    clock.duration === 60 && Array.isArray(clock.words) && board.shots?.length,
+    clock.duration === job.seconds &&
+      (board.seconds === undefined || board.seconds === job.seconds) &&
+      Array.isArray(clock.words) && board.shots?.length &&
+      (board.shots.at(-1).out === undefined || board.shots.at(-1).out === frames),
     "Missing timeline",
   );
   for (const f of [
@@ -86,12 +91,12 @@ export function description(root, edits) {
       { encoding: "utf8" },
     ),
   );
-  assert(Math.abs(duration - 60) < 0.04, "Expected 60s mix.wav");
+  assert(Math.abs(duration - job.seconds) < 0.04, `Expected ${job.seconds}s mix.wav`);
   const shots = board.shots.map((s, i) => {
     assert(
       Number.isInteger(s.in) &&
         s.in > (board.shots[i - 1]?.in ?? -1) &&
-        s.in < 1800 &&
+        s.in < frames &&
         (i || s.in === 0),
       "Invalid shot timing",
     );
@@ -103,7 +108,7 @@ export function description(root, edits) {
   });
   edits ??= {
     from: 0,
-    to: 1799,
+    to: frames - 1,
     volume: 100,
     captions: true,
     y: read("src/style.json").production.captionStyle.y * 100,
@@ -115,7 +120,7 @@ export function description(root, edits) {
     Number.isInteger(edits.from) &&
       Number.isInteger(edits.to) &&
       range(edits.from, 0, edits.to) &&
-      edits.to < 1800 &&
+      edits.to < frames &&
       range(edits.volume, 0, 100) &&
       range(edits.y, 10, 90) &&
       typeof edits.captions === "boolean",
@@ -140,8 +145,8 @@ export function description(root, edits) {
     title: board.title || id,
     width: 1080,
     height: 1920,
-    fps: 30,
-    frames: 1800,
+    fps,
+    frames,
     shots,
     edits,
   };

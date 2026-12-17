@@ -34,6 +34,28 @@ test("extractor rejects traversal, case collisions and executable root files", (
     assert(!fs.existsSync(base + "/escaped"));
   }
 });
+
+test("V4 archives retain their full duration without a preset time limit", async (t) => {
+  const base = temp();
+  t.after(() => remove(base));
+  const root = create("LongV4", { root: base });
+  const manifestPath = path.join(root, "derstu.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  manifest.preset = "v4";
+  for (const frames of [240, 1801, 18000, 10000001]) {
+    fs.writeFileSync(
+      manifestPath,
+      JSON.stringify({ ...manifest, durationInFrames: frames }),
+    );
+    const file = path.join(base, `${frames}.derstu`);
+    await pack(root, file);
+    const opened = await unpack(file, path.join(base, `opened-${frames}`));
+    assert.equal(opened.frames, frames);
+    assert.equal(opened.shots[0].duration, frames);
+    assert.equal(opened.edits.to, frames - 1);
+  }
+});
+
 test("native schema, independent clock, multiple tracks and non-destructive edits", async (t) => {
   const base = temp();
   t.after(() => remove(base));

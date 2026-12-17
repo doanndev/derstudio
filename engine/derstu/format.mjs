@@ -75,9 +75,9 @@ export function create(id, v) {
 
 // Conversion runs only in an isolated copy. Preserve V4's absolute frame clock.
 export function upgrade(root, old) {
-  const { id, title, edits, shots } = old;
+  const { id, title, edits, shots, fps, frames } = old;
   const slug = id.toLowerCase();
-  const m = { ...manifest(id, title, 1080, 1920, 30, 1800), preset: "v4" };
+  const m = { ...manifest(id, title, 1080, 1920, fps, frames), preset: "v4" };
   for (const d of dirs) mkdir(root + "/" + d);
   const template = here + "template/";
   for (const f of [
@@ -115,7 +115,7 @@ export function upgrade(root, old) {
   save(root + "/timeline.json", {
     scenes,
     layers,
-    audio: [{ id: "mix", src: "audio/mix.wav", start: 0, duration: 1800 }],
+    audio: [{ id: "mix", src: "audio/mix.wav", start: 0, duration: frames }],
   });
   save(root + "/derstu.json", m);
 }

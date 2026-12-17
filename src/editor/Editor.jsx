@@ -339,7 +339,7 @@ export default function Editor({
   function append(c) {
     const start = edits.clips.length ? endOf(edits.clips.at(-1)) : 0;
     const stop = start + c.duration;
-    if (stop > 1e7) return inform("Timeline quá dài.", true);
+    if (!Number.isSafeInteger(stop)) return inform("Timeline quá dài.", true);
     const extended = extendTimeline(meta, edits, stop);
     commit({ ...extended, clips: [...edits.clips, { ...c, start }] });
     if (stop > frames) pendingSeek.current = start;

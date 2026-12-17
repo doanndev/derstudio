@@ -332,14 +332,14 @@ function AudioPanel({ api, item }) {
       <Numeric
         label="Bỏ đầu nguồn"
         value={item.trim}
-        max={Math.max(0, (src.sourceFrames ?? 1e7) - 1)}
+        max={Math.max(0, (src.sourceFrames ?? Number.MAX_SAFE_INTEGER) - 1)}
         unit="f"
         set={(trim) => update({ trim })}
       />
       <Numeric
         label="Vị trí cắt"
         value={item.offset}
-        max={1e7}
+        max={Number.MAX_SAFE_INTEGER}
         unit="f"
         set={(offset) => update(resizeAudio({ ...item, offset, fadeHead: 0 }))}
       />
@@ -489,7 +489,7 @@ function ProjectPanel({ api }) {
         unit="f"
         value={meta.frames}
         min={meta.frames}
-        max={1e7}
+        max={Number.MAX_SAFE_INTEGER}
         set={api.extend}
       />
       <Slider

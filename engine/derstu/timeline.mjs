@@ -189,7 +189,8 @@ export function adjustItem(item, mode, delta, meta, neighbors = []) {
     const timed = "offset" in item && item.type !== "image";
     const earliest = timed ? Math.max(min, item.start - item.offset) : min;
     const latest = timed
-      ? Math.min(endOf(item) - 1, item.start + 1e7 - item.offset)
+      ? item.start +
+        Math.min(item.duration - 1, Number.MAX_SAFE_INTEGER - item.offset)
       : endOf(item) - 1;
     cut.start = clamp(item.start + delta, earliest, latest);
     const shift = cut.start - item.start;

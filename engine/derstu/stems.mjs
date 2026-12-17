@@ -11,12 +11,15 @@ import { audioSettings } from "./timeline.mjs";
 import { validateSound } from "../story/editorial.mjs";
 
 const rate = 48000;
-const frames = 60 * rate;
+const decodedTrackBudget = 72 * 1024 * 1024;
 const scoreScript = fileURLToPath(
   new URL("../voice-direction/score.py", import.meta.url),
 );
 const regular = (f) => fs.lstatSync(f, { throwIfNoEntry: false })?.isFile();
-function samples(file, channels = 2) {
+function samples(file, seconds, channels = 2) {
+  const bytesExpected = Math.round(seconds * rate) * channels * 4;
+  if (bytesExpected > decodedTrackBudget)
+    throw Error("Source exceeds the stem restoration memory budget");
   const bytes = execFileSync(
     "ffmpeg",
     [
@@ -28,7 +31,7 @@ function samples(file, channels = 2) {
       "-i",
       file,
       "-t",
-      "60.1",
+      String(seconds + 0.1),
       "-ar",
       String(rate),
       "-ac",
@@ -37,9 +40,9 @@ function samples(file, channels = 2) {
       "f32le",
       "pipe:1",
     ],
-    { maxBuffer: 25 * 1024 * 1024 },
+    { maxBuffer: bytesExpected + 1024 * 1024 },
   );
-  if (bytes.length !== frames * channels * 4)
+  if (bytes.length !== bytesExpected)
     throw Error("Unexpected source duration");
   return new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
 }
@@ -73,15 +76,16 @@ function calibrated(master, voice, score, effects) {
   // remainder to the dialogue so the PCM tracks sum to the exact master.
   const step = (2 * rate) / 1000;
   for (let i = 0; i < master.length; i += step) {
+    const end = Math.min(i + step, master.length);
     let dot = 0,
       norm = 0;
-    for (let j = i; j < i + step; j++) {
+    for (let j = i; j < end; j++) {
       const x = voice[j >> 1] + score[j] + effects[j];
       norm += x * x;
       dot += master[j] * x;
     }
     const gain = norm < 1e-12 ? 0 : Math.min(8, Math.max(0, dot / norm));
-    for (let j = i; j < i + step; j++) {
+    for (let j = i; j < end; j++) {
       const a = Math.round(32768 * gain * score[j]),
         b = Math.round(32768 * gain * effects[j]);
       const c = Math.round(32768 * master[j]) - a - b;
@@ -111,7 +115,7 @@ function calibrated(master, voice, score, effects) {
 
 // Older archives include the deterministic score inputs but no work/ folder.
 // Only run the plugin's own generator, in a fresh folder, with bounded inputs.
-function regenerate(root, slug, voice) {
+function regenerate(root, slug, voice, seconds) {
   const src = root + "/src/films/" + slug;
   if (
     !["clock", "music", "score"].every((k) => regular(src + "/" + k + ".json"))
@@ -129,7 +133,7 @@ function regenerate(root, slug, voice) {
     lines.length > 2000 ||
     !lines.every(
       (v, i) =>
-        Number.isFinite(v) && v >= 0 && v < 60 && (!i || v >= lines[i - 1]),
+        Number.isFinite(v) && v >= 0 && v < seconds && (!i || v >= lines[i - 1]),
     ) ||
     !Array.isArray(effects) ||
     effects.length > 500 ||
@@ -161,7 +165,7 @@ function regenerate(root, slug, voice) {
       timeout: 45000,
     });
     return ["score", "effects"].map((k) =>
-      samples(cwd + "/work/" + slug + "/" + k + ".wav"),
+      samples(cwd + "/work/" + slug + "/" + k + ".wav", seconds),
     );
   } finally {
     fs.rmSync(cwd, { recursive: true, force: true });
@@ -171,6 +175,7 @@ function regenerate(root, slug, voice) {
 export function restoreV4Tracks(root, source) {
   const m = json(root + "/derstu.json");
   if (m.preset !== "v4" || !/^[A-Za-z][A-Za-z0-9]{0,47}$/.test(m.id)) return;
+  const seconds = m.durationInFrames / m.fps;
   const timeline = json(root + "/timeline.json");
   const original = timeline.audio?.[0];
   if (
@@ -194,12 +199,12 @@ export function restoreV4Tracks(root, source) {
   );
   let stems;
   try {
-    const master = samples(root + "/audio/mix.wav"),
-      speech = samples(voice, 1);
+    const master = samples(root + "/audio/mix.wav", seconds),
+      speech = samples(voice, seconds, 1);
     const parts =
       source && files.every(regular)
-        ? files.map((f) => samples(f))
-        : regenerate(root, slug, voice);
+        ? files.map((f) => samples(f, seconds))
+        : regenerate(root, slug, voice, seconds);
     if (!parts) return;
     stems = calibrated(master, speech, ...parts);
   } catch {

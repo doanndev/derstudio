@@ -1,3 +1,4 @@
+import { fps } from "./duration.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -27,7 +28,8 @@ export function verifyJob({ id, kind, seconds, voice, format = "2.5D" }) {
     "Check kind and voice",
   );
   assert(
-    seconds === 60 && format === "2.5D",
-    "Video Studio requires 2.5D, 60 seconds (1800 frames at 30 fps)",
+    format === "2.5D" &&
+      typeof seconds === "number" && seconds > 0 && Number.isSafeInteger(seconds * fps),
+    `Video Studio requires 2.5D and a positive duration in frames at ${fps} fps`,
   );
 }

@@ -1,3 +1,4 @@
+import { fps } from "../duration.mjs";
 import { audioSettings, endOf } from "./timeline.mjs";
 
 export const currentVersion = "1.1.0";
@@ -21,7 +22,9 @@ const text = (x) => typeof x === "string" && x.length <= 1000;
 export function geometry(m) {
   assert(validId(m.id) && text(m.name) && m.name.trim(), "Invalid id or name");
   assert(
-    integer(m.fps, 1, 120) && integer(m.durationInFrames, 1, 1e7),
+    integer(m.fps, 1, 120) &&
+      Number.isSafeInteger(m.durationInFrames) &&
+      m.durationInFrames > 0,
     "Invalid fps or durationInFrames",
   );
   for (const v of [m.width, m.height])
@@ -70,8 +73,8 @@ export function inspectProject({ read, exists, supported }, override) {
   const n = m.durationInFrames;
   if (v4)
     assert(
-      n === 1800 && m.fps === 30 && m.width === 1080 && m.height === 1920,
-      "Invalid V4 preset",
+      m.fps === fps && m.width === 1080 && m.height === 1920,
+      `Invalid V4 preset: expected 1080×1920 at ${fps} fps, got ${m.width}×${m.height} at ${m.fps} fps`,
     );
   const {
     scenes,
@@ -204,7 +207,8 @@ export function inspectProject({ read, exists, supported }, override) {
   const frames = overrides.timelineFrames ?? n;
   assert(
     overrides.timelineFrames !== null &&
-      integer(frames, 1, 1e7) &&
+      Number.isSafeInteger(frames) &&
+      frames > 0 &&
       (frames === n || Array.isArray(overrides.clips)),
     "Invalid edited duration",
   );
@@ -336,10 +340,10 @@ export function inspectProject({ read, exists, supported }, override) {
       assert(
         audio.some((a) => a.id === t.sourceId) &&
           (t.role === undefined || roles.includes(t.role)) &&
-          integer(t.trim, 0, 1e7) &&
-          integer(t.offset, 0, 1e7) &&
+          integer(t.trim, 0, Number.MAX_SAFE_INTEGER) &&
+          integer(t.offset, 0, Number.MAX_SAFE_INTEGER) &&
           integer(head, 0, t.offset) &&
-          integer(tail, 0, 1e7) &&
+          integer(tail, 0, Number.MAX_SAFE_INTEGER) &&
           integer(t.fadeIn, 0, t.duration + head + tail) &&
           integer(t.fadeOut, 0, t.duration + head + tail) &&
           range(t.volume, 0, 100) &&
@@ -364,7 +368,11 @@ export function inspectProject({ read, exists, supported }, override) {
       assert(
         src &&
           c.start >= next &&
-          integer(c.span, 1, edits.timelineFrames === undefined ? n : 1e7) &&
+          integer(
+            c.span,
+            1,
+            edits.timelineFrames === undefined ? n : Number.MAX_SAFE_INTEGER,
+          ) &&
           integer(c.offset, 0, c.span - c.duration) &&
           (!v4 || c.span === src.duration) &&
           range(c.zoom, 100, 180) &&
@@ -414,7 +422,7 @@ export function inspectProject({ read, exists, supported }, override) {
         assert(
           asset &&
             asset.kind === l.type &&
-            integer(l.offset, 0, 1e7) &&
+            integer(l.offset, 0, Number.MAX_SAFE_INTEGER) &&
             (asset.kind !== "video" || l.offset + l.duration <= asset.duration),
           "Invalid media layer " + l.id,
         );
