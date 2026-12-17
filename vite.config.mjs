@@ -3,7 +3,13 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { attachStudio } from "./engine/derstu/server.mjs";
 
-const local = { host: "127.0.0.1", port: 4317, cors: false };
+const local = {
+  host: "0.0.0.0",
+  port: 3000,
+  strictPort: true,
+  allowedHosts: ["studio.doann.dev"],
+  cors: false
+};
 export default defineConfig({
   plugins: [
     react(),
